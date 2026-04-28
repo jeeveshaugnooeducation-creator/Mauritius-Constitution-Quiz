@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Constitution of Mauritius Quiz</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: system-ui, sans-serif; background: #f9f9f9; color: #111; min-height: 100vh; display: flex; align-items: flex-start; justify-content: center; padding: 2rem 1rem; }
+    #game { width: 100%; max-width: 640px; }
+    h1 { font-size: 20px; font-weight: 500; margin-bottom: 1.5rem; color: #111; }
+    #progress-bar-wrap { height: 6px; background: #e5e5e5; border-radius: 99px; margin-bottom: 1.5rem; }
+    #progress-bar { height: 6px; background: #1D9E75; border-radius: 99px; transition: width 0.4s ease; }
+    #timer-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+    #timer { font-size: 13px; color: #666; }
+    #score-display { font-size: 13px; color: #666; }
+    #question-num { font-size: 12px; color: #999; margin-bottom: 0.5rem; }
+    #question { font-size: 17px; font-weight: 500; color: #111; margin-bottom: 1.25rem; line-height: 1.5; }
+    .option { display: block; width: 100%; text-align: left; padding: 0.75rem 1rem; margin-bottom: 0.5rem; border: 1px solid #ddd; border-radius: 8px; background: #fff; color: #111; font-size: 15px; cursor: pointer; transition: background 0.15s, border-color 0.15s; }
+    .option:hover:not(:disabled) { background: #f3f3f3; border-color: #bbb; }
+    .option.correct { background: #EAF3DE; border-color: #639922; color: #27500A; }
+    .option.wrong { background: #FCEBEB; border-color: #A32D2D; color: #501313; }
+    .option:disabled { cursor: default; }
+    #feedback { min-height: 2rem; font-size: 14px; margin: 0.75rem 0 1rem; padding: 0.6rem 0.85rem; border-radius: 8px; display: none; line-height: 1.5; }
+    #next-btn { margin-top: 0.5rem; padding: 0.6rem 1.5rem; border: 1px solid #ddd; border-radius: 8px; background: #fff; color: #111; font-size: 14px; cursor: pointer; display: none; }
+    #next-btn:hover { background: #f3f3f3; }
+    #end-screen { display: none; text-align: center; padding: 2rem 0; }
+    #end-screen h2 { font-size: 22px; font-weight: 500; color: #111; margin-bottom: 0.5rem; }
+    #end-score { font-size: 52px; font-weight: 500; color: #1D9E75; margin: 1rem 0 0.25rem; }
+    #end-label { font-size: 14px; color: #666; margin-bottom: 1.5rem; }
+    #end-msg { font-size: 15px; color: #555; margin-bottom: 1.5rem; line-height: 1.6; max-width: 480px; margin-left: auto; margin-right: auto; }
+    #restart-btn { padding: 0.65rem 1.75rem; border: 1px solid #ddd; border-radius: 8px; background: #fff; color: #111; font-size: 14px; cursor: pointer; }
+    #restart-btn:hover { background: #f3f3f3; }
+    .medal { font-size: 36px; margin-bottom: 0.5rem; display: block; }
+    .timer-warn { color: #D85A30; font-weight: 500; }
+  </style>
+</head>
+<body>
+<div id="game">
+  <h1>🇲🇺 Constitution of Mauritius — Quiz</h1>
+
+  <div id="progress-bar-wrap"><div id="progress-bar" style="width:0%"></div></div>
+
+  <div id="timer-row">
+    <span id="timer">3:00</span>
+    <span id="score-display">Score: 0</span>
+  </div>
+
+  <div id="quiz-area">
+    <div id="question-num"></div>
+    <div id="question"></div>
+    <div id="options"></div>
+    <div id="feedback"></div>
+    <button id="next-btn">Next question →</button>
+  </div>
+
+  <div id="end-screen">
+    <h2>Quiz complete!</h2>
+    <div id="end-score"></div>
+    <div id="end-label"></div>
+    <div id="end-msg"></div>
+    <button id="restart-btn">Play again</button>
+  </div>
+</div>
+
+<script>
+  const questions = [
+    { q: "In which year was the Constitution of Mauritius adopted?", opts: ["1968","1970","1965","1972"], ans: 0, fact: "The Constitution was adopted on 12 March 1968, the day Mauritius gained independence." },
+    { q: "According to Section 2, what is the status of the Constitution in relation to other laws?", opts: ["It is a guideline only","It is the supreme law","It can be overridden by Parliament","It applies only in civil matters"], ans: 1, fact: "Section 2 states the Constitution is the supreme law — any inconsistent law is void to that extent." },
+    { q: "Which chapter of the Constitution protects fundamental rights and freedoms?", opts: ["Chapter I","Chapter III","Chapter II","Chapter IV"], ans: 2, fact: "Chapter II (Sections 3–17) covers the Protection of Fundamental Rights and Freedoms of the Individual." },
+    { q: "The Constitution defines Mauritius as which type of state?", opts: ["A constitutional monarchy","A federal republic","A sovereign democratic state","A parliamentary dominion"], ans: 2, fact: "The Constitution defines Mauritius as a 'sovereign democratic State which shall be known as the Republic of Mauritius'." },
+    { q: "Which freedom is NOT explicitly listed in Section 3 of the Mauritian Constitution?", opts: ["Freedom of conscience","Freedom of movement","Freedom of expression","Freedom to own a business"], ans: 3, fact: "Section 3 lists conscience, expression, assembly, association, and freedom to establish schools — not a general right to own a business." },
+    { q: "What is the minimum age requirement to become President of Mauritius?", opts: ["35 years","45 years","40 years","50 years"], ans: 2, fact: "The Constitution requires the President to be a Mauritian citizen of at least 40 years of age." },
+    { q: "Which court has original jurisdiction over constitutional questions in Mauritius?", opts: ["The Magistrate Court","The Privy Council","The Industrial Court","The Supreme Court"], ans: 3, fact: "Section 83 grants the Supreme Court original jurisdiction to hear constitutional questions." },
+    { q: "Where does the final appeal in Mauritius ultimately lie?", opts: ["The African Court of Justice","The International Court of Justice","The Judicial Committee of the Privy Council","The Supreme Court of Mauritius"], ans: 2, fact: "Section 81 provides that appeals lie to the Judicial Committee of the Privy Council in London." },
+    { q: "Section 7 of the Constitution protects individuals from which of the following?", opts: ["Unfair taxation","Inhuman treatment","Property seizure","Unlawful assembly"], ans: 1, fact: "Section 7 specifically prohibits torture and inhuman or degrading treatment or punishment." },
+    { q: "Which body oversees appointments of public officers in Mauritius?", opts: ["The Prime Minister's Office","The National Assembly","The Public Service Commission","The Electoral Boundaries Commission"], ans: 2, fact: "Section 88 establishes the Public Service Commission, which oversees the appointment of public officers." },
+    { q: "The rights protected under the Mauritian Constitution are mainly described as which type?", opts: ["Positive rights","Economic rights","Negative rights","Social rights"], ans: 2, fact: "The Constitution primarily protects negative rights — freedoms from interference — rather than positive entitlements." },
+    { q: "Under the Constitution, what fraction of National Assembly votes is needed to compulsorily acquire property held by a public body?", opts: ["Simple majority","Two-thirds","Three-quarters","Unanimous"], ans: 2, fact: "Section 8 states that laws for compulsory acquisition of property held by a public body require a three-quarters majority in the Assembly." }
+  ];
+
+  let current = 0, score = 0, timeLeft = 180, timerInterval, answered = false;
+  const shuffled = [...questions].sort(() => Math.random() - 0.5).slice(0, 10);
+
+  const $ = id => document.getElementById(id);
+  const progressBar = $('progress-bar');
+  const timerEl = $('timer');
+  const scoreEl = $('score-display');
+  const questionNumEl = $('question-num');
+  const questionEl = $('question');
+  const optionsEl = $('options');
+  const feedbackEl = $('feedback');
+  const nextBtn = $('next-btn');
+  const endScreen = $('end-screen');
+  const quizArea = $('quiz-area');
+
+  function formatTime(s) {
+    const m = Math.floor(s / 60);
+    const sec = s % 60;
+    return m + ':' + (sec < 10 ? '0' : '') + sec;
+  }
+
+  function startTimer() {
+    timerInterval = setInterval(() => {
+      timeLeft--;
+      if (timeLeft <= 20) {
+        timerEl.innerHTML = '<span class="timer-warn">' + formatTime(timeLeft) + '</span>';
+      } else {
+        timerEl.textContent = formatTime(timeLeft);
+      }
+      if (timeLeft <= 0) { clearInterval(timerInterval); endGame(); }
+    }, 1000);
+  }
+
+  function loadQuestion() {
+    answered = false;
+    feedbackEl.style.display = 'none';
+    nextBtn.style.display = 'none';
+    const q = shuffled[current];
+    const total = shuffled.length;
+    progressBar.style.width = (current / total * 100) + '%';
+    questionNumEl.textContent = 'Question ' + (current + 1) + ' of ' + total;
+    questionEl.textContent = q.q;
+    optionsEl.innerHTML = '';
+    q.opts.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'option';
+      btn.textContent = opt;
+      btn.onclick = () => selectAnswer(i);
+      optionsEl.appendChild(btn);
+    });
+  }
+
+  function selectAnswer(i) {
+    if (answered) return;
+    answered = true;
+    const q = shuffled[current];
+    const btns = optionsEl.querySelectorAll('.option');
+    btns.forEach(b => b.disabled = true);
+    if (i === q.ans) {
+      btns[i].classList.add('correct');
+      score++;
+      scoreEl.textContent = 'Score: ' + score;
+      feedbackEl.textContent = 'Correct! ' + q.fact;
+      feedbackEl.style.background = '#EAF3DE';
+      feedbackEl.style.color = '#27500A';
+    } else {
+      btns[i].classList.add('wrong');
+      btns[q.ans].classList.add('correct');
+      feedbackEl.textContent = 'Not quite. ' + q.fact;
+      feedbackEl.style.background = '#FCEBEB';
+      feedbackEl.style.color = '#501313';
+    }
+    feedbackEl.style.display = 'block';
+    nextBtn.style.display = 'inline-block';
+    nextBtn.textContent = current < shuffled.length - 1 ? 'Next question →' : 'See results →';
+  }
+
+  nextBtn.onclick = () => {
+    current++;
+    if (current >= shuffled.length) endGame();
+    else loadQuestion();
+  };
+
+  function endGame() {
+    clearInterval(timerInterval);
+    quizArea.style.display = 'none';
+    endScreen.style.display = 'block';
+    progressBar.style.width = '100%';
+    const pct = Math.round(score / shuffled.length * 100);
+    $('end-score').textContent = score + '/' + shuffled.length;
+    $('end-label').textContent = pct + '% correct';
+    let medal, msg;
+    if (pct === 100)      { medal = '🏅'; msg = 'Parfait! A perfect score — you know the Constitution of Mauritius inside out. Sir Seewoosagur Ramgoolam would be proud.'; }
+    else if (pct >= 80)   { medal = '🌟'; msg = "Excellent! You have a strong grasp of Mauritius's supreme law. Enn gran konnesans!"; }
+    else if (pct >= 60)   { medal = '👍'; msg = "Good effort! A few gaps, but you're well on your way to constitutional literacy. Keep exploring!"; }
+    else if (pct >= 40)   { medal = '📖'; msg = 'Not bad for a first try. The Constitution of Mauritius is rich — dig a little deeper and try again!'; }
+    else                  { medal = '🇲🇺'; msg = 'Every expert starts somewhere. Review the key chapters and come back — the Constitution is worth knowing!'; }
+    const medalEl = document.createElement('span');
+    medalEl.className = 'medal';
+    medalEl.textContent = medal;
+    endScreen.querySelector('h2').insertAdjacentElement('beforebegin', medalEl);
+    $('end-msg').textContent = msg;
+  }
+
+  $('restart-btn').onclick = () => location.reload();
+
+  startTimer();
+  loadQuestion();
+</script>
+</body>
+</html>
